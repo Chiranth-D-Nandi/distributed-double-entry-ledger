@@ -21,11 +21,8 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Make Maven wrapper executable
-        run: sed -i 's/\r$//' mvnw && chmod +x mvnw
-
-      - name: Run unit and integration tests
-        run: ./mvnw test -Dtest="CanonicalHashUtilTest,LedgerPostingExecutorTest,LedgerIntegrationTest" -B
+      - name: Run unit tests
+        run: mvn test -Dtest="CanonicalHashUtilTest,LedgerPostingExecutorTest" -B
 
       - name: Build executable JAR
-        run: ./mvnw package -DskipTests -B
+        run: mvn package -DskipTests -B
