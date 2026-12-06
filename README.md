@@ -51,7 +51,7 @@ flowchart LR
 | **Hot Account** (100% credits to 1 merchant) | `SERIALIZABLE_SSI` | 77.34 | 105.83 | 593.79 | 723.35 | 13.59% | 4,888 |
 | **Hot Account** (100% credits to 1 merchant) | `SHARDED_MICROBATCH` | **162.85** | 139.45 | **154.92** | **175.34** | **0.00%** | 0 |
 
-**Key Takeaway:** Under extreme single hot-account saturation, `SHARDED_MICROBATCH` delivers **+44.8% higher throughput** than `ORDERED_LOCKING`, **2.1× higher throughput** than `SERIALIZABLE_SSI` (with **0.00%** aborts vs. 13.59%), and **41.9× lower p99 tail latency** (`175.34 ms` vs. `7,342.49 ms`). Under uncontended uniform load, `ORDERED_LOCKING` wins because it avoids the 4 ms micro-batch coalescing window. See [docs/BENCHMARKS.md](file:///c:/Users/chiranth/Downloads/net/docs/BENCHMARKS.md) for full analysis and JFR profiling.
+**Key Takeaway:** Under extreme single hot-account saturation, `SHARDED_MICROBATCH` delivers **+44.8% higher throughput** than `ORDERED_LOCKING`, **2.1× higher throughput** than `SERIALIZABLE_SSI` (with **0.00%** aborts vs. 13.59%), and **41.9× lower p99 tail latency** (`175.34 ms` vs. `7,342.49 ms`). Under uncontended uniform load, `ORDERED_LOCKING` wins because it avoids the 4 ms micro-batch coalescing window. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for full analysis and JFR profiling.
 
 ---
 
@@ -88,6 +88,6 @@ Swagger UI is available at `http://localhost:8080/swagger-ui.html` and Prometheu
 
 ## Documentation
 
-- [Architecture & Provenance](file:///c:/Users/chiranth/Downloads/net/docs/ARCHITECTURE.md)
-- [REST API Reference](file:///c:/Users/chiranth/Downloads/net/docs/API.md)
-- [Benchmarks & JFR Profiling](file:///c:/Users/chiranth/Downloads/net/docs/BENCHMARKS.md)
+- [Architecture & Provenance](docs/ARCHITECTURE.md)
+- [REST API Reference](docs/API.md)
+- [Benchmarks & JFR Profiling](docs/BENCHMARKS.md)

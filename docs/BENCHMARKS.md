@@ -13,7 +13,7 @@
 
 ## 2. Controlled 3-Strategy × 3-Workload Results
 
-Raw JSON: [benchmark_results.json](file:///c:/Users/chiranth/Downloads/net/benchmarks/results/benchmark_results.json)
+Raw JSON: [benchmark_results.json](../benchmarks/results/benchmark_results.json)
 
 | Workload | Strategy | Committed Tx | Errors | Error % | TPS | p50 (ms) | p95 (ms) | p99 (ms) | SSI Retries |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ Raw JSON: [benchmark_results.json](file:///c:/Users/chiranth/Downloads/net/bench
 
 ## 3. Seeded `SIGKILL` Chaos Verification
 
-Raw JSON: [chaos_report.json](file:///c:/Users/chiranth/Downloads/net/benchmarks/results/chaos_report.json)
+Raw JSON: [chaos_report.json](../benchmarks/results/chaos_report.json)
 
 - **Kill Cycles:** `12` real `SIGKILL` process terminations (`kill -9` / `TerminateProcess`) + mid-flight Kafka broker restart
 - **Acknowledged Transactions:** `1,759`
@@ -49,7 +49,7 @@ Raw JSON: [chaos_report.json](file:///c:/Users/chiranth/Downloads/net/benchmarks
 
 ## 4. JFR Profiling & Virtual Thread Pinning
 
-Raw Report: [jfr_summary.md](file:///c:/Users/chiranth/Downloads/net/benchmarks/results/jfr_summary.md)  
+Raw Report: [jfr_summary.md](../benchmarks/results/jfr_summary.md)  
 Recording: `benchmarks/results/ledgerpulse.jfr` (4.5 MB, captured with `-XX:StartFlightRecording=settings=profile` + `-Djdk.tracePinnedThreads=full` under 16-thread `SHARDED_MICROBATCH` hot-account load)
 
 - **Virtual Thread Pinning Occurrences (`-Djdk.tracePinnedThreads=full`):** **`0`**
