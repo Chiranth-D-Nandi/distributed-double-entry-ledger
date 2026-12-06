@@ -22,7 +22,7 @@ jobs:
           cache: 'maven'
 
       - name: Make Maven wrapper executable
-        run: chmod +x mvnw
+        run: sed -i 's/\r$//' mvnw && chmod +x mvnw
 
       - name: Run unit and integration tests
         run: ./mvnw test -Dtest="CanonicalHashUtilTest,LedgerPostingExecutorTest,LedgerIntegrationTest" -B
