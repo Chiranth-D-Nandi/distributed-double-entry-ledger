@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-06T17:42:21Z",
+  "killCycles": 12,
+  "totalAttempts": 1759,
+  "acknowledgedTransactions": 1759,
+  "dbMatchedJournalEntries": 1759,
+  "lostAcknowledgedTransactions": 0,
+  "retriedUnknownOutcomeKeys": 0,
+  "replayedOrRecoveredOnRetry": 0,
+  "duplicateConsumedKafkaEvents": 0,
+  "reconciliation": {
+    "runId": "0fcb5df3-be42-4613-b1be-3d4dbea386db",
+    "startedAt": "2026-12-06T17:42:20.536232200Z",
+    "completedAt": "2026-12-06T17:42:20.573775500Z",
+    "status": "PASSED",
+    "accountsChecked": 9,
+    "entriesChecked": 1765,
+    "holdsChecked": 0,
+    "zeroSumViolations": 0,
+    "balanceDriftCount": 0,
+    "holdDriftCount": 0,
+    "orphanedOutboxCount": 0,
+    "details": {
+      "globalCurrencyImbalanceCount": 0,
+      "totalOutboxEvents": 1765,
+      "publishedOutboxEvents": 1765,
+      "consumedKafkaEvents": 0
+    }
+  },
+  "passed": true
+}
