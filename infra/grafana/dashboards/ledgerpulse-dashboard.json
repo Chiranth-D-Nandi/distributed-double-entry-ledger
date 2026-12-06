@@ -1,0 +1,101 @@
+{
+  "title": "LedgerPulse Clearing & Concurrency Telemetry",
+  "uid": "ledgerpulse-main",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Committed Transactions / sec by Strategy",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (strategy) (rate(ledger_tx_committed_total[15s]))",
+          "legendFormat": "{{strategy}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Transaction Latency p95 / p99 (ms)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, strategy) (rate(ledger_tx_latency_seconds_bucket[30s]))) * 1000",
+          "legendFormat": "p95 {{strategy}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, strategy) (rate(ledger_tx_latency_seconds_bucket[30s]))) * 1000",
+          "legendFormat": "p99 {{strategy}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "SSI Retries & Deadlocks",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "expr": "rate(ledger_ssi_retries_total[15s])",
+          "legendFormat": "SSI retries/s"
+        },
+        {
+          "expr": "rate(ledger_deadlocks_total[15s])",
+          "legendFormat": "Deadlocks/s"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Idempotency Replays & Conflicts",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "expr": "rate(ledger_idempotency_replays_total[15s])",
+          "legendFormat": "Replays/s"
+        },
+        {
+          "expr": "rate(ledger_idempotency_conflicts_total[15s])",
+          "legendFormat": "409 Conflicts/s"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Outbox Lag (s) & Micro-Batch Size",
+      "type": "timeseries",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "expr": "ledger_outbox_lag_seconds",
+          "legendFormat": "Outbox Lag (s)"
+        },
+        {
+          "expr": "rate(ledger_microbatch_size_sum[15s]) / clamp_min(rate(ledger_microbatch_size_count[15s]), 1)",
+          "legendFormat": "Avg Micro-Batch Size"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "HikariCP Active & Pending Connections",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 15, "w": 12, "h": 7 },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active",
+          "legendFormat": "Active"
+        },
+        {
+          "expr": "hikaricp_connections_pending",
+          "legendFormat": "Pending"
+        }
+      ]
+    }
+  ]
+}

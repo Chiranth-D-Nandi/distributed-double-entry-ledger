@@ -1,0 +1,9 @@
+target/
+.mvn/wrapper/maven-wrapper.jar.tmp
+*.jfr
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.idea/
+*.iml
