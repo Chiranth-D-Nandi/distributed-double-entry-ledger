@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerPulse — Distributed Double-Entry Clearing Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">LedgerPulse</span>
+        <span class="brand-divider"></span>
+        <span class="brand-meta">Double-Entry Clearing Engine</span>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-btn active" data-tab="overview">Overview</button>
+        <button class="nav-btn" data-tab="console">Clearing Console</button>
+        <button class="nav-btn" data-tab="audit">Concurrency &amp; Audit</button>
+        <button class="nav-btn" data-tab="benchmarks">Benchmarks</button>
+        <button class="nav-btn" data-tab="architecture">Architecture</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="health-indicator" class="status-dot-wrap" title="Live /actuator/health">
+          <span class="status-dot" id="health-dot"></span>
+          <span id="health-text" class="mono">Checking</span>
+        </span>
+        <a href="/swagger-ui.html" target="_blank" rel="noopener" class="link-subtle">OpenAPI</a>
+        <a href="/actuator/prometheus" target="_blank" rel="noopener" class="link-subtle">Metrics</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="hero-block">
+        <div class="hero-copy">
+          <p class="eyebrow">Java 21 · Spring Boot 3.4 · PostgreSQL 17 · Kafka · Redis</p>
+          <h1>Immutable double-entry clearing with switchable OLTP concurrency.</h1>
+          <p class="lead">
+            Built to eliminate single-row lock ceilings, <code>40P01</code> deadlocks, SSI abort cascades, and non-atomic outbox writes.
+            Every posting is enforced at <code>COMMIT</code> by PostgreSQL <code>DEFERRABLE</code> triggers.
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" data-jump="console">Open Clearing Console</button>
+            <button class="btn btn-secondary" data-jump="benchmarks">Inspect Benchmarks</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-row">
+            <span class="stat-label">Active Strategy</span>
+            <span class="stat-val mono" id="overview-strategy">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Hot-Account p99 Reduction</span>
+            <span class="stat-val mono">41.9× <span class="muted">(175.3 vs 7,342.5 ms)</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">50K Opposite-Pair Torture</span>
+            <span class="stat-val mono">0 deadlocks <span class="muted">(40P01)</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">12-Cycle SIGKILL Chaos</span>
+            <span class="stat-val mono">1,759 / 1,759 <span class="muted">acknowledged</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Virtual Thread Pinning</span>
+            <span class="stat-val mono">0 events <span class="muted">(JFR verified)</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Core Engineering Pillars</h2>
+      </div>
+      <div class="pillar-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pillar</th>
+              <th>Mechanism</th>
+              <th>Guarantee</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="fw-medium">Database Invariants</td>
+              <td><code>BIGINT</code> minor units + <code>DEFERRABLE INITIALLY DEFERRED</code> zero-sum trigger + <code>BEFORE UPDATE/DELETE</code> immutability trigger</td>
+              <td>Zero floating-point drift; unbalanced or mutated entries rejected even via raw SQL</td>
+            </tr>
+            <tr>
+              <td class="fw-medium">Two-Phase Holds</td>
+              <td><code>PENDING → PARTIALLY_CAPTURED → CAPTURED | VOIDED | EXPIRED</code> with <code>FOR UPDATE SKIP LOCKED</code> expiry sweeper</td>
+              <td>Atomic reservation against <code>posted_balance - pending_debit_holds</code></td>
+            </tr>
+            <tr>
+              <td class="fw-medium">In-Transaction Idempotency</td>
+              <td>Canonical key-sorted SHA-256 + <code>pg_advisory_xact_lock</code> + Redis read-through cache</td>
+              <td><code>X-Idempotency-Replayed: true</code> on match; <code>409 Conflict</code> on payload tamper</td>
+            </tr>
+            <tr>
+              <td class="fw-medium">Switchable Concurrency</td>
+              <td><code>ORDERED_LOCKING</code> · <code>SERIALIZABLE_SSI</code> · <code>SHARDED_MICROBATCH</code> (16 child shards + <code>ReentrantLock</code> coalescer)</td>
+              <td>Empirical head-to-head comparison under uniform, Zipfian, and hot-account skew</td>
+            </tr>
+            <tr>
+              <td class="fw-medium">Outbox &amp; Reconciliation</td>
+              <td><code>SKIP LOCKED</code> outbox relay → Kafka (<code>acks=all</code>) → <code>consumed_events</code> PK dedupe + SQL auditor</td>
+              <td>Crash-safe event delivery and independent raw-posting balance verification</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CLEARING CONSOLE TAB -->
+    <section id="tab-console" class="tab-panel">
+      <div class="section-head split">
+        <div>
+          <h2>Live Clearing Console</h2>
+          <p class="sub">Direct REST execution against <code>/api/v1/*</code>. Amounts are strictly integer minor units (e.g., <code>10000</code> = $100.00).</p>
+        </div>
+        <div class="session-accounts">
+          <span class="muted">Session Accounts:</span>
+          <span id="session-account-count" class="mono">0</span>
+        </div>
+      </div>
+
+      <div class="console-grid">
+        <!-- Left: Accounts & Directory -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>1. Create Account</h3>
+            <span class="mono muted">POST /api/v1/accounts</span>
+          </div>
+          <form id="form-account" class="form-stack">
+            <div class="field-row">
+              <label>External Code
+                <input type="text" id="acc-code" required placeholder="CUST-1001" />
+              </label>
+              <label>Type
+                <select id="acc-type">
+                  <option value="LIABILITY">LIABILITY</option>
+                  <option value="ASSET">ASSET</option>
+                  <option value="CLEARING">CLEARING</option>
+                  <option value="REVENUE">REVENUE</option>
+                  <option value="EXPENSE">EXPENSE</option>
+                  <option value="EQUITY">EQUITY</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Currency (ISO-4217)
+                <input type="text" id="acc-currency" value="USD" maxlength="3" pattern="[A-Z]{3}" required />
+              </label>
+              <label>Initial Balance (minor)
+                <input type="number" id="acc-initial" value="100000" min="0" required />
+              </label>
+            </div>
+            <div class="field-row checks">
+              <label class="checkbox-label">
+                <input type="checkbox" id="acc-hot" /> Hot Account (16 Shards)
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="acc-neg" /> Allow Negative
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Account</button>
+          </form>
+
+          <div class="divider"></div>
+          <div class="panel-head">
+            <h3>Session Account Directory</h3>
+            <button id="btn-refresh-accounts" class="btn btn-ghost btn-sm">Refresh All</button>
+          </div>
+          <div id="account-list" class="account-list empty-state">
+            Create an account above or paste an existing Account UUID to inspect.
+          </div>
+          <form id="form-lookup-account" class="inline-lookup">
+            <input type="text" id="lookup-account-id" placeholder="Lookup existing Account UUID..." />
+            <button type="submit" class="btn btn-secondary btn-sm">Fetch</button>
+          </form>
+        </div>
+
+        <!-- Middle: Journal Entry & Reversal -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>2. Post Double-Entry Transfer</h3>
+            <span class="mono muted">POST /api/v1/entries</span>
+          </div>
+          <form id="form-entry" class="form-stack">
+            <div class="field-row">
+              <label>Debit Account (Source)
+                <input type="text" id="entry-debit-id" required placeholder="Source UUID" class="mono" />
+              </label>
+              <label>Credit Account (Destination)
+                <input type="text" id="entry-credit-id" required placeholder="Destination UUID" class="mono" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Amount (minor units)
+                <input type="number" id="entry-amount" value="2500" min="1" required />
+              </label>
+              <label>Currency
+                <input type="text" id="entry-currency" value="USD" maxlength="3" required />
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Strategy Override (<code>X-Ledger-Strategy</code>)
+                <select id="entry-strategy">
+                  <option value="">Server Default</option>
+                  <option value="ORDERED_LOCKING">ORDERED_LOCKING</option>
+                  <option value="SERIALIZABLE_SSI">SERIALIZABLE_SSI</option>
+                  <option value="SHARDED_MICROBATCH">SHARDED_MICROBATCH</option>
+                </select>
+              </label>
+              <label>Idempotency-Key
+                <div class="input-with-btn">
+                  <input type="text" id="entry-idem-key" required class="mono" />
+                  <button type="button" id="btn-gen-entry-key" class="btn btn-ghost btn-sm">New</button>
+                </div>
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Commit Entry</button>
+              <button type="button" id="btn-reverse-last" class="btn btn-secondary" disabled>Reverse Last Entry</button>
+            </div>
+          </form>
+
+          <div class="divider"></div>
+          <div class="panel-head">
+            <h3>3. Two-Phase Authorization Holds</h3>
+            <span class="mono muted">POST /api/v1/holds</span>
+          </div>
+          <form id="form-hold" class="form-stack">
+            <div class="field-row">
+              <label>Source Account
+                <input type="text" id="hold-src-id" required placeholder="Source UUID" class="mono" />
+              </label>
+              <label>Destination Account
+                <input type="text" id="hold-dst-id" required placeholder="Destination UUID" class="mono" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Hold Amount (minor)
+                <input type="number" id="hold-amount" value="5000" min="1" required />
+              </label>
+              <label>TTL (seconds)
+                <input type="number" id="hold-ttl" value="300" min="1" required />
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary">Reserve Hold</button>
+            </div>
+          </form>
+
+          <div id="active-hold-bar" class="hold-actions hidden">
+            <div class="hold-meta">
+              <span>Active Hold: <code id="active-hold-id" class="mono"></code></span>
+              <span id="active-hold-status" class="status-tag"></span>
+            </div>
+            <div class="btn-group">
+              <input type="number" id="capture-amount" placeholder="Partial amount (blank=full)" min="1" />
+              <button type="button" id="btn-capture-hold" class="btn btn-secondary btn-sm">Capture</button>
+              <button type="button" id="btn-void-hold" class="btn btn-ghost btn-sm">Void</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Response Inspector -->
+      <div class="panel response-panel">
+        <div class="panel-head">
+          <h3>Response Inspector</h3>
+          <span id="response-meta" class="mono muted">No requests executed yet</span>
+        </div>
+        <pre id="response-output" class="code-output">{ "status": "Ready. Execute an operation above to inspect raw JSON &amp; headers." }</pre>
+      </div>
+    </section>
+
+    <!-- CONCURRENCY & AUDIT TAB -->
+    <section id="tab-audit" class="tab-panel">
+      <div class="section-head">
+        <h2>Concurrency Control &amp; Reconciliation Auditor</h2>
+        <p class="sub">Switch the active default concurrency strategy, trigger hot-account shard rollups, and run live SQL invariant audits.</p>
+      </div>
+
+      <div class="audit-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Default Concurrency Strategy</h3>
+            <span class="mono muted">PUT /api/v1/audit/strategy</span>
+          </div>
+          <div class="strategy-selector" id="strategy-buttons">
+            <button class="strategy-card" data-strat="ORDERED_LOCKING">
+              <span class="strat-title">ORDERED_LOCKING</span>
+              <span class="strat-desc">READ COMMITTED + canonical <code>UUID::compareTo</code> row locking. Zero 40P01 deadlocks.</span>
+            </button>
+            <button class="strategy-card" data-strat="SERIALIZABLE_SSI">
+              <span class="strat-title">SERIALIZABLE_SSI</span>
+              <span class="strat-desc">PostgreSQL SSI + bounded exponential jittered retry on SQLSTATE <code>40001</code>.</span>
+            </button>
+            <button class="strategy-card" data-strat="SHARDED_MICROBATCH">
+              <span class="strat-title">SHARDED_MICROBATCH</span>
+              <span class="strat-desc">16 child sub-shards + 4 ms <code>ReentrantLock</code> coalescer for hot accounts.</span>
+            </button>
+          </div>
+          <div class="divider"></div>
+          <div class="btn-group">
+            <button id="btn-run-reconcile" class="btn btn-primary">Run Reconciliation Audit</button>
+            <button id="btn-run-rollup" class="btn btn-secondary">Trigger Shard Rollup</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Latest Reconciliation Report</h3>
+            <span id="reconcile-badge" class="status-tag">Not Run</span>
+          </div>
+          <div id="reconcile-grid" class="stat-rows">
+            <div class="stat-row"><span class="stat-label">Accounts Checked</span><span class="stat-val mono" id="rec-accounts">—</span></div>
+            <div class="stat-row"><span class="stat-label">Journal Entries Checked</span><span class="stat-val mono" id="rec-entries">—</span></div>
+            <div class="stat-row"><span class="stat-label">Zero-Sum Violations</span><span class="stat-val mono" id="rec-zerosum">—</span></div>
+            <div class="stat-row"><span class="stat-label">Balance Drift Count</span><span class="stat-val mono" id="rec-baldrift">—</span></div>
+            <div class="stat-row"><span class="stat-label">Hold Drift Count</span><span class="stat-val mono" id="rec-holddrift">—</span></div>
+            <div class="stat-row"><span class="stat-label">Orphaned Outbox Events</span><span class="stat-val mono" id="rec-outbox">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Live Micrometer / Prometheus Telemetry</h3>
+          <button id="btn-refresh-metrics" class="btn btn-ghost btn-sm">Refresh Metrics</button>
+        </div>
+        <div id="metrics-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-tbody">
+              <tr><td colspan="3" class="muted">Loading live metrics from <code>/actuator/prometheus</code>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS TAB -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="section-head">
+        <h2>Controlled Benchmarks, Chaos &amp; JFR Profiling</h2>
+        <p class="sub">Measured on Oracle JDK 25.0.1 (Java 21 target, ZGC) + PostgreSQL 17.12 (<code>synchronous_commit=on</code>) at 24 concurrent clients.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Hot-Account Saturation: Tail Latency (p99 ms) &amp; Throughput (TPS)</h3>
+          <span class="mono muted">Workload 3 · 100% credits to 1 hot merchant</span>
+        </div>
+        <div class="chart-pair">
+          <div class="chart-box">
+            <p class="chart-title">Throughput (TPS — higher is better)</p>
+            <div class="bar-row">
+              <span class="bar-label mono">SHARDED_MICROBATCH</span>
+              <div class="bar-track"><div class="bar-fill bar-accent" style="width: 100%"></div></div>
+              <span class="bar-val mono">162.85</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label mono">ORDERED_LOCKING</span>
+              <div class="bar-track"><div class="bar-fill bar-neutral" style="width: 69%"></div></div>
+              <span class="bar-val mono">112.46</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label mono">SERIALIZABLE_SSI</span>
+              <div class="bar-track"><div class="bar-fill bar-warn" style="width: 47%"></div></div>
+              <span class="bar-val mono">77.34 <span class="muted">(13.6% err)</span></span>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <p class="chart-title">p99 Tail Latency (ms — lower is better)</p>
+            <div class="bar-row">
+              <span class="bar-label mono">SHARDED_MICROBATCH</span>
+              <div class="bar-track"><div class="bar-fill bar-accent" style="width: 2.4%"></div></div>
+              <span class="bar-val mono">175.34 ms</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label mono">SERIALIZABLE_SSI</span>
+              <div class="bar-track"><div class="bar-fill bar-warn" style="width: 9.9%"></div></div>
+              <span class="bar-val mono">723.35 ms</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label mono">ORDERED_LOCKING</span>
+              <div class="bar-track"><div class="bar-fill bar-danger" style="width: 100%"></div></div>
+              <span class="bar-val mono">7,342.49 ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Full 3 × 3 Strategy Matrix</h3>
+          <span class="mono muted">benchmarks/results/benchmark_results.json</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Workload</th>
+                <th>Strategy</th>
+                <th>TPS</th>
+                <th>p50 (ms)</th>
+                <th>p95 (ms)</th>
+                <th>p99 (ms)</th>
+                <th>Error %</th>
+                <th>SSI Retries</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Uniform (200 accts)</td><td class="mono">ORDERED_LOCKING</td><td class="mono fw-medium">493.79</td><td class="mono">43.27</td><td class="mono">80.56</td><td class="mono">171.66</td><td class="mono">0.00%</td><td class="mono">0</td></tr>
+              <tr><td>Uniform (200 accts)</td><td class="mono">SERIALIZABLE_SSI</td><td class="mono">262.69</td><td class="mono">51.85</td><td class="mono">260.95</td><td class="mono">608.31</td><td class="mono">1.01%</td><td class="mono">3,859</td></tr>
+              <tr><td>Uniform (200 accts)</td><td class="mono">SHARDED_MICROBATCH</td><td class="mono">151.42</td><td class="mono">147.52</td><td class="mono">179.27</td><td class="mono">270.72</td><td class="mono">0.00%</td><td class="mono">0</td></tr>
+              <tr><td>Zipfian (α = 1.1)</td><td class="mono">ORDERED_LOCKING</td><td class="mono fw-medium">425.81</td><td class="mono">18.04</td><td class="mono">353.98</td><td class="mono">586.70</td><td class="mono">0.00%</td><td class="mono">0</td></tr>
+              <tr><td>Zipfian (α = 1.1)</td><td class="mono">SERIALIZABLE_SSI</td><td class="mono">272.84</td><td class="mono">26.34</td><td class="mono">296.08</td><td class="mono">555.21</td><td class="mono">3.12%</td><td class="mono">4,670</td></tr>
+              <tr><td>Zipfian (α = 1.1)</td><td class="mono">SHARDED_MICROBATCH</td><td class="mono">159.49</td><td class="mono">141.58</td><td class="mono">162.79</td><td class="mono">244.68</td><td class="mono">0.00%</td><td class="mono">0</td></tr>
+              <tr><td>Hot Account (100% credits)</td><td class="mono">ORDERED_LOCKING</td><td class="mono">112.46</td><td class="mono">26.18</td><td class="mono">271.04</td><td class="mono text-danger">7,342.49</td><td class="mono">0.00%</td><td class="mono">0</td></tr>
+              <tr><td>Hot Account (100% credits)</td><td class="mono">SERIALIZABLE_SSI</td><td class="mono">77.34</td><td class="mono">105.83</td><td class="mono">593.79</td><td class="mono">723.35</td><td class="mono text-danger">13.59%</td><td class="mono">4,888</td></tr>
+              <tr><td>Hot Account (100% credits)</td><td class="mono">SHARDED_MICROBATCH</td><td class="mono fw-medium text-ok">162.85</td><td class="mono">139.45</td><td class="mono fw-medium">154.92</td><td class="mono fw-medium text-ok">175.34</td><td class="mono fw-medium">0.00%</td><td class="mono">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">
+          Trade-off disclosure: <code>SHARDED_MICROBATCH</code> trades a 4 ms coalescing window and multi-row shard balance aggregation (<code>parent + SUM(shards)</code>) for bounded tail latency under extreme hot-account contention. Under uncontended uniform workloads, <code>ORDERED_LOCKING</code> has lower latency and higher TPS.
+        </p>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE TAB -->
+    <section id="tab-architecture" class="tab-panel">
+      <div class="section-head">
+        <h2>System Architecture &amp; Correctness Guarantees</h2>
+        <p class="sub">PostgreSQL 17 ACID durability paired with lock-ordered clearing, sharded micro-batching, and crash-safe outbox delivery.</p>
+      </div>
+
+      <div class="arch-grid">
+        <div class="panel">
+          <h3>Database-Enforced Invariants</h3>
+          <p class="arch-text">
+            <code>trg_ledger_postings_zero_sum</code> is a <code>DEFERRABLE INITIALLY DEFERRED</code> constraint trigger that runs at <code>COMMIT</code> and verifies <code>COUNT(*) &gt;= 2</code> and <code>SUM(DEBIT) == SUM(CREDIT)</code> per <code>(journal_entry_id, currency)</code>.
+            <code>trg_ledger_postings_immutable</code> and <code>trg_journal_entries_immutable</code> reject all <code>UPDATE</code> and <code>DELETE</code> operations unconditionally with SQLSTATE <code>P0002</code>.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Deadlock-Free Lock Ordering</h3>
+          <p class="arch-text">
+            <code>OrderedLockingStrategy</code> collects all distinct account UUIDs in a multi-leg entry, sorts them canonically with <code>UUID::compareTo</code>, and acquires locks in one query:
+            <code>SELECT * FROM accounts WHERE account_id = ANY(?) ORDER BY account_id FOR UPDATE</code>.
+            Total ordering eliminates circular wait by construction.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Virtual Threads &amp; Zero Pinning</h3>
+          <p class="arch-text">
+            <code>ShardedMicrobatchStrategy</code> uses <code>ReentrantLock</code> and <code>Condition</code> (never <code>synchronized</code>) around its 4 ms / 64-item coalescing queue so Java 21+ Virtual Threads never pin carrier threads during JDBC calls. Verified with <code>-Djdk.tracePinnedThreads=full</code> (<code>0</code> pinning events).
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Transactional Outbox &amp; Provenance</h3>
+          <p class="arch-text">
+            <code>OutboxRelayWorker</code> polls <code>outbox_events</code> via <code>FOR UPDATE SKIP LOCKED</code> and publishes with <code>acks=all</code> and <code>enable.idempotence=true</code>.
+            <code>SettlementEventConsumer</code> deduplicates via <code>consumed_events(event_id PRIMARY KEY)</code>.
+            Design informed by TigerBeetle (two-phase holds, minor units) and Stripe/Modern Treasury (idempotency &amp; immutable reversals).
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
